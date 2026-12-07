@@ -217,13 +217,52 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  version-bump:
+version-bump:
     name: version-bump
     runs-on: ubuntu-latest
+
+    # Label creation is issue-scoped, so this one job asks for more than the
+    # workflow's read-only default. Everything it already does stays read; the only
+    # write is the label below.
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Ensure the breaking label exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          # The PR template tells authors to apply the `breaking` label and the
+          # magnitude rule below reads merged PRs by it, but labels live per
+          # repository and nothing created them - so the query could only ever come
+          # back empty and a breaking change could ship in a patch release with CI
+          # green. Creating it here means every repo running this workflow carries
+          # the label without anyone having clicked it into existence.
+          #
+          # Only created when missing, so a label someone has recoloured or
+          # re-described is left alone. A fork PR runs with a read-only token and
+          # cannot create it: warn loudly rather than fail the check, because a red
+          # required check would block the whole external contribution.
+          if gh label view breaking --repo "$REPO" >/dev/null 2>&1; then
+            echo "breaking label already present in $REPO."
+            exit 0
+          fi
+
+          if gh label create breaking --repo "$REPO" --color b60205 \
+               --description "Breaking change: the next clean bump must raise major or minor"; then
+            echo "created the breaking label in $REPO."
+          else
+            echo "::warning::Could not create the 'breaking' label - a fork PR has a read-only token. Add it by hand, or re-run from a branch in this repo."
+          fi
 
       - name: Enforce the version doctrine (bumps ride CI/CD)
         env:
@@ -255,24 +294,34 @@ jobs:
             exit 0
           fi
 
+          # The doctrine keys off the mod_version LINE, not the filename:
+          # dependency pins and comments in gradle.properties (the org keeps
+          # its CurseMaven *_file_id pins there) ride with work freely, while
+          # a mod_version change is a version bump and must stay isolated
+          # (neoforge-mod-template#81, scoped by #89).
+          OLD_VERSION=$(git show "$BASE:gradle.properties" 2>/dev/null | grep '^mod_version=' | cut -d= -f2 | tr -d '[:space:]' || true)
+          NEW_VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+
+          if [ "$NEW_VERSION" = "$OLD_VERSION" ]; then
+            echo "gradle.properties changed without touching mod_version (pins or comments). It rides with the work. OK."
+            exit 0
+          fi
+
           EXTRA=$(echo "$CHANGED" | grep -v '^gradle\.properties$' | grep -v '^$' || true)
           if [ -n "$EXTRA" ]; then
             echo "::error::Version bumps ride CI/CD after merge (neoforge-mod-template#81)."
-            echo "::error::A PR must not bundle gradle.properties with other changes. These files must not accompany it:"
+            echo "::error::A mod_version change must not be bundled with other changes. These files must not accompany it:"
             echo "$EXTRA"
-            echo "::error::Revert the gradle.properties change from this PR, or split the bump into its own isolated PR."
+            echo "::error::Revert the mod_version change from this PR, or split the bump into its own isolated PR."
             exit 1
           fi
 
-          NEW_VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
           echo "Isolated version bump to $NEW_VERSION. OK (the stable/beta path)."
 
       - name: Enforce breaking changes require a major or minor bump
         env:
           GH_TOKEN: ${{ github.token }}
-          # Same dispatch fallback as above: with no pull_request context the
-          # base resolves through its remote-tracking ref.
-          BASE: ${{ github.event.pull_request.base.sha || format('origin/{0}', github.event.repository.default_branch) }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.repository.default_branch }}
         run: |
           set -euo pipefail
 
