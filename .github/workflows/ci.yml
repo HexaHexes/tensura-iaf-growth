@@ -217,7 +217,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-version-bump:
+  version-bump:
     name: version-bump
     runs-on: ubuntu-latest
 
