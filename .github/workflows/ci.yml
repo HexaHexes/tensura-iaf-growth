@@ -71,7 +71,8 @@ jobs:
           set -euo pipefail
 
           MOD_ID=$(grep '^mod_id=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
-          JAR=$(ls build/libs/"$MOD_ID"-*.jar | head -1)
+          # The tree: the jars live under the node build dirs
+          JAR=$(ls versions/*/build/libs/"$MOD_ID"-*.jar | head -1)
           echo "jar: $JAR"
 
           # Subset, not a list of path greps: the contract is "every generated
@@ -96,7 +97,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: jar
-          path: build/libs/*.jar
+          path: versions/*/build/libs/*.jar
           if-no-files-found: ignore
           retention-days: 7
 
@@ -147,14 +148,14 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: spotbugs-report
-          path: build/reports/spotbugs/
+          path: versions/*/build/reports/spotbugs/
           if-no-files-found: ignore
       - name: Upload the Checkstyle report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: checkstyle-report
-          path: build/reports/checkstyle/
+          path: versions/*/build/reports/checkstyle/
           if-no-files-found: ignore
 
 
