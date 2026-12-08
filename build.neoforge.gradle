@@ -1,21 +1,27 @@
+// Node build script: versions/1.21.1-neoforge - Minecraft 1.21.1 on NeoForge
+// (ModDevGradle, Java 21). This is the repo's only target today; the Stonecutter
+// tree (the template ruling, neoforge-mod-template#132) is in place so future
+// targets are a node and a build script, not a branch.
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev'
     id 'com.github.spotbugs' version '6.5.13'
-    id 'com.diffplug.spotless' version '8.10.4'
 
     id 'checkstyle'
 }
 
-version = mod_version
-group = mod_group_id
+def loader = property('loader_id')           // 'neoforge'
+def mc = property('minecraft_version')       // '1.21.1'
+
+version = property('mod_version')
+group = property('mod_group_id')
 
 base {
-    // The loader-line jar name (agents/AGENTS.md): the jar is
-    // <mod_id>-neoforge-<mc_version>-<version>.jar, and release.yml derives
-    // the same line from gradle.properties for the release tag.
-    archivesName = mod_id + '-neoforge-' + minecraft_version
+    // The line-scheme jar name (agents/AGENTS.md):
+    // <mod_id>-<loader>-<mc_version>-<version>.jar - release.yml derives the
+    // same triple from versions/<node>/gradle.properties for the release tag.
+    archivesName = "${property('mod_id')}-${loader}-${mc}"
 }
 
 java {
@@ -117,9 +123,9 @@ neoForge {
         // dependencies' own providers never write into our output.
         data {
             data()
-            programArguments.addAll '--mod', mod_id, '--all',
-                    '--output', file('src/generated/resources').absolutePath,
-                    '--existing', file('src/main/resources').absolutePath
+            programArguments.addAll '--mod', property('mod_id'), '--all',
+                    '--output', rootProject.file('src/generated/resources').absolutePath,
+                    '--existing', rootProject.file('src/main/resources').absolutePath
             taskBefore prepareRunMods
         }
 
@@ -145,33 +151,45 @@ neoForge {
     }
 }
 
-// Expand the ${...} placeholders in src/main/templates into the real
+// Expand the ${...} placeholders in src/main/templates/neoforge into the real
 // neoforge.mods.toml at build time, so mod identity is edited in one place
-// (gradle.properties) rather than duplicated in the toml.
+// (gradle.properties) rather than duplicated in the toml. Hoisted to script
+// scope: inside tasks.register the bare property() call would resolve to
+// Task.property().
+def modMetadataProps = [
+        minecraft_version      : property('minecraft_version'),
+        minecraft_version_range: property('minecraft_version_range'),
+        neo_version            : property('neo_version'),
+        loader_version_range   : property('loader_version_range'),
+        mod_id                 : property('mod_id'),
+        mod_name               : property('mod_name'),
+        mod_license            : property('mod_license'),
+        mod_version            : property('mod_version'),
+        mod_authors            : property('mod_authors'),
+        mod_description        : property('mod_description'),
+]
 def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
-    def replaceProperties = [
-            minecraft_version      : minecraft_version,
-            minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
-            loader_version_range   : loader_version_range,
-            mod_id                 : mod_id,
-            mod_name               : mod_name,
-            mod_license            : mod_license,
-            mod_version            : mod_version,
-            mod_authors            : mod_authors,
-            mod_description        : mod_description,
-    ]
-    inputs.properties replaceProperties
-    expand replaceProperties
-    from 'src/main/templates'
+    inputs.properties modMetadataProps
+    expand modMetadataProps
+    // Root-relative: the node project dir is versions/<node>, the per-loader
+    // templates live in the root src/main/templates/<loader>.
+    from rootProject.file("src/main/templates/${loader}")
     into layout.buildDirectory.dir('generated/sources/modMetadata')
 }
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
 
 // The generated datapack is committed and packaged as part of the mod's
-// resources; ./gradlew runData rewrites it in place.
-sourceSets.main.resources.srcDir 'src/generated/resources'
+// resources; ./gradlew runData rewrites it in place. Root-relative: the node
+// project dir is versions/<node>, the committed output lives at the repo root
+// (the ci.yml drift gate reads it there, and runData writes it there through
+// the root-relative --output above).
+sourceSets.main.resources.srcDir rootProject.file('src/generated/resources')
+
+// Stonecutter's generated sources must exist before MDG's pipeline runs.
+tasks.matching { it.name == 'createMinecraftArtifacts' }.configureEach {
+    dependsOn 'stonecutterGenerate'
+}
 
 // --- GameTest harness -------------------------------------------------------
 
@@ -227,13 +245,17 @@ publishing {
     publications {
         register('mavenJava', MavenPublication) {
             from components.java
-            artifactId = mod_id
+            artifactId = property('mod_id')
+            // Per-target GAVs in the template#126 shape: one mod_version,
+            // every target publishing distinct coordinates
+            // (tensura_iaf_growth:neoforge-1.21.1-<version>).
+            version = "${loader}-${mc}-${property('mod_version')}"
             pom {
-                name = mod_name
-                description = mod_description
+                name = property('mod_name')
+                description = property('mod_description')
                 licenses {
                     license {
-                        name = mod_license
+                        name = property('mod_license')
                     }
                 }
             }
@@ -257,16 +279,17 @@ publishing {
 // on the `check` graph, so `./gradlew build` fails on findings too; Spotless
 // stays detached (`enforceCheck false`), keeping the junit job's build
 // style-agnostic by design - the static check is the style gate, junit is
-// not. The SpotBugs HTML report still uploads as the `spotbugs-report`
-// artifact every run (the CI step uses if: always()).
+// not (the root project's stonecutter.gradle.kts runs it). The SpotBugs HTML
+// report still uploads as the `spotbugs-report` artifact every run (the CI
+// step uses if: always()).
 spotbugs {
     effort = com.github.spotbugs.snom.Effort.MAX
     // Shared EI_EXPOSE_REP/EI_EXPOSE_REP2 exclusions; scope rule in the file.
-    excludeFilter = file('config/spotbugs-exclude.xml')
+    excludeFilter = rootProject.file('config/spotbugs-exclude.xml')
 }
 checkstyle {
     toolVersion = '10.21.0'
-    configFile = file('config/checkstyle/checkstyle.xml')
+    configFile = rootProject.file('config/checkstyle/checkstyle.xml')
     maxWarnings = 0
 }
 
@@ -289,14 +312,3 @@ spotbugsMain {
     }
 }
 
-spotless {
-    enforceCheck false
-    java {
-        // Minimal profile only: no formatter, so no repo-wide rewrites.
-        // Trailing whitespace, final newline, deterministic import order.
-        target 'src/*/java/**/*.java'
-        trimTrailingWhitespace()
-        endWithNewline()
-        importOrder()
-    }
-}
