@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.mixin.compat;
 
 import com.iafenvoy.iceandfire.entity.GorgonEntity;
@@ -41,3 +42,4 @@ public class TensuraIafGorgonStareMixin {
         }
     }
 }
+//?}

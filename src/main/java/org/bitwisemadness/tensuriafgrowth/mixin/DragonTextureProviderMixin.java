@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.mixin;
 
 import com.iafenvoy.iceandfire.render.texture.DragonTextureProvider;
@@ -37,3 +38,4 @@ public final class DragonTextureProviderMixin {
         return 10 * Growth.corpseStage(ageInDays);
     }
 }
+//?}

@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.mixin.compat;
 
 import com.iafenvoy.iceandfire.registry.IafDamageTypes;
@@ -72,3 +73,4 @@ public class TensuraIafDamageClassificationMixin {
         }
     }
 }
+//?}

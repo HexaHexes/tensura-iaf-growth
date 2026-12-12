@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.config;
 
 import net.minecraft.util.Mth;
@@ -201,3 +202,4 @@ public final class DragonEpConfig {
                         + "/" + clamped[4] + "/" + clamped[5]);
     }
 }
+//?}

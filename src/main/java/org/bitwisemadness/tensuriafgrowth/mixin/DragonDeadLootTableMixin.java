@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.mixin;
 
 import com.iafenvoy.iceandfire.entity.FireDragonEntity;
@@ -48,3 +49,4 @@ public final class DragonDeadLootTableMixin {
         return 10 * Growth.corpseStage(ageInDays);
     }
 }
+//?}

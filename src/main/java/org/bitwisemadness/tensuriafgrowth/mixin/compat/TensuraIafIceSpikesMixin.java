@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.mixin.compat;
 
 import com.iafenvoy.iceandfire.item.block.IceSpikesBlock;
@@ -45,3 +46,4 @@ public class TensuraIafIceSpikesMixin {
         }
     }
 }
+//?}

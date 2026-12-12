@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth;
 
 import com.iafenvoy.iceandfire.config.IafCommonConfig;
@@ -106,3 +107,4 @@ public final class Growth {
         return stage >= EP_STAGE_FACTOR.length ? 1.0 : EP_STAGE_FACTOR[stage];
     }
 }
+//?}

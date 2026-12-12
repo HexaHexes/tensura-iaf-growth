@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.mixin.compat;
 
 import com.iafenvoy.iceandfire.entity.DragonBaseEntity;
@@ -40,3 +41,4 @@ public class TensuraIafDragonEssenceMixin {
         dragon.spawnAtLocation(TensuraMobDropItems.DRAGON_ESSENCE.get());
     }
 }
+//?}

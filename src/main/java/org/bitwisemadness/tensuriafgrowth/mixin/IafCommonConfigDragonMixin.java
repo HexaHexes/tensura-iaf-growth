@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.mixin;
 
 import com.iafenvoy.iceandfire.config.IafCommonConfig;
@@ -33,3 +34,4 @@ public final class IafCommonConfigDragonMixin {
         return builder.range(min, max);
     }
 }
+//?}

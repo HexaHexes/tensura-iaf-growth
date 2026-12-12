@@ -9,6 +9,9 @@ plugins {
     // ModDevGradle is used today; LegacyForge (forge <= 1.20.1) and Loom
     // (fabric) join when this repo grows those targets.
     id("net.neoforged.moddev") version "2.0.148" apply false
+    // Pinned to the 1.13.6 stable release: the 1.13-SNAPSHOT line the
+    // fleet tracked was purged from the plugin repositories.
+    id("fabric-loom") version "1.13.6" apply false
     // The formatting gate lives on the root project. Spotless refuses targets
     // outside the project directory, and the nodes' project dir is
     // versions/<node> while the shared sources live at the repo root - a

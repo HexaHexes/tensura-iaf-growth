@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.mixin;
 
 import com.iafenvoy.iceandfire.entity.DragonBaseEntity;
@@ -36,3 +37,4 @@ public final class DragonLootFunctionMixin {
         return Growth.dampLootAge(dragon.getAgeInDays());
     }
 }
+//?}
