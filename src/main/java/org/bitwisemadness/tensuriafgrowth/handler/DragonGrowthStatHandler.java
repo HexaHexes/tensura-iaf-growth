@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.handler;
 
 import com.iafenvoy.iceandfire.entity.DragonBaseEntity;
@@ -193,3 +194,4 @@ public final class DragonGrowthStatHandler {
         return instance == null ? 0.0D : instance.getBaseValue();
     }
 }
+//?}

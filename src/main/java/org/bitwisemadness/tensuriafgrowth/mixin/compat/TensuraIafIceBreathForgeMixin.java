@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.mixin.compat;
 
 import com.iafenvoy.iceandfire.item.block.entity.DragonForgeInputBlockEntity;
@@ -73,3 +74,4 @@ public class TensuraIafIceBreathForgeMixin {
                 hit.x(), hit.y() + 1, hit.z());
     }
 }
+//?}

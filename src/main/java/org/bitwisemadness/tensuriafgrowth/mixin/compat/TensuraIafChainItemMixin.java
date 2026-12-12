@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.mixin.compat;
 
 import com.iafenvoy.iceandfire.item.ChainItem;
@@ -35,3 +36,4 @@ public class TensuraIafChainItemMixin {
         }
     }
 }
+//?}

@@ -1,0 +1,126 @@
+// Node build script: versions/1.21.1-fabric - Minecraft 1.21.1 on Fabric
+// (Loom, official Mojang mappings, Java 21). The mod is an I&F CE +
+// Tensura integration whose core is a mixin set targeting the IaF CE
+// 2.2 neoforge API - the CE fabric line lags (2.0-beta) - so the mixins
+// condition out under //? if !fabric until the fabric line catches up.
+// Phase 1 ships the loader presence.
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'fabric-loom'
+    id 'com.github.spotbugs' version '6.5.13'
+    id 'checkstyle'
+}
+
+def loader = property('loader_id')           // 'fabric'
+def mc = property('minecraft_version')       // '1.21.1'
+
+version = property('mod_version')
+group = property('mod_group_id')
+
+base {
+    archivesName = "${property('mod_id')}-${loader}-${mc}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+// No dev runs and no datagen on this node yet (loader-native on neoforge).
+loom {
+}
+
+def modMetadataProps = [
+        minecraft_version      : property('minecraft_version'),
+        minecraft_version_range: property('minecraft_version_range'),
+        mod_id                 : property('mod_id'),
+        mod_name               : property('mod_name'),
+        mod_license            : property('mod_license'),
+        mod_version            : property('mod_version'),
+        mod_description        : property('mod_description'),
+        deps_fabric_loader     : property('deps.fabric_loader'),
+]
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    inputs.properties modMetadataProps
+    expand modMetadataProps
+    from rootProject.file("src/main/templates/${loader}")
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+sourceSets.main.resources.srcDir generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// The repo carries no JUnit tree; the CI junit aggregate is unaffected by
+// this node.
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${property('deps.fabric_loader')}"
+}
+
+// --- Publishing -------------------------------------------------------------
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+            artifactId = property('mod_id')
+            version = "${loader}-${mc}-${property('mod_version')}"
+            pom {
+                name = mod_name
+                description = mod_description
+                licenses {
+                    license {
+                        name = mod_license
+                    }
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = 'GitHubPackages'
+            url = uri('https://maven.pkg.github.com/HexaHexes/tensura-iaf-growth')
+            credentials {
+                username = System.getenv('GITHUB_ACTOR') ?: project.findProperty('gpr.user')
+                password = System.getenv('GITHUB_TOKEN') ?: project.findProperty('gpr.key')
+            }
+        }
+    }
+}
+
+// --- Static analysis (enforced) ----------------------------------------------
+spotbugs {
+    effort = com.github.spotbugs.snom.Effort.MAX
+    excludeFilter = rootProject.file('config/spotbugs-exclude.xml')
+}
+
+spotbugsTest {
+    enabled = false
+}
+
+spotbugsMain {
+    reports {
+        html.required = true
+        xml.required = false
+    }
+}
+
+checkstyle {
+    toolVersion = '10.21.0'
+    configFile = rootProject.file('config/checkstyle/checkstyle.xml')
+    maxWarnings = 0
+}
+
+tasks.withType(Checkstyle).configureEach {
+    reports {
+        html.required = true
+        xml.required = true
+    }
+}

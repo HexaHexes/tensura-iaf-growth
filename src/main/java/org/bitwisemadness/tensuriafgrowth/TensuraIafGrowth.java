@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth;
 
 import net.neoforged.bus.api.IEventBus;
@@ -65,3 +66,4 @@ public class TensuraIafGrowth {
                 CompatBaselineContent.files()));
     }
 }
+//?}

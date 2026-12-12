@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.mixin;
 
 import com.iafenvoy.iceandfire.compat.ponder.DragonForgeStoryBoard;
@@ -36,3 +37,4 @@ public final class DragonForgeStoryBoardAgeMixin {
         dragon.setAgeInDays(Growth.scaleDays(days));
     }
 }
+//?}

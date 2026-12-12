@@ -1,3 +1,4 @@
+//? if !fabric {
 package org.bitwisemadness.tensuriafgrowth.mixin;
 
 import com.iafenvoy.iceandfire.entity.DragonBaseEntity;
@@ -54,3 +55,4 @@ public final class MobStatusSystemMixin {
         }
     }
 }
+//?}
